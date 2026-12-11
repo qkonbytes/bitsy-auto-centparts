@@ -816,6 +816,11 @@
       ]),
       h('div', {'data-results-out': ''})
     ]);
+    var empty = document.createElement('template');
+    empty.setAttribute('data-empty', '');
+    empty.innerHTML = '<p>' + esc(t.tEmpty || 'Nothing in this collection fits your vehicle.') + '</p>' +
+      '<p><a href="' + esc(config.resultsUrl) + '">' + esc(t.tAll || 'See all parts for your vehicle') + '</a></p>';
+    root.appendChild(empty);
     var wrap = h('div', {class: 'bitsy bitsy-auto-coll', hidden: true, style: 'margin:0 0 24px'}, [root]);
     targets[0].parentNode.insertBefore(wrap, targets[0]);
     var r = new Results(root);
@@ -824,6 +829,8 @@
       wrap.hidden = !v;
       if (!v) { r.out.innerHTML = ''; return; }
       nameEl.textContent = (t.tFits || 'Showing parts that fit {vehicle}').replace('{vehicle}', vehicleFull(v));
+      var link = empty.content.querySelector('a');
+      if (link) link.setAttribute('href', config.resultsUrl + '?' + qs({ktype: v.ktype}));
       r.load(v.ktype);
     };
     document.addEventListener('bitsy:vehicle', function (e) { apply(e.detail); });
