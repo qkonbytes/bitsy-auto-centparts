@@ -777,8 +777,17 @@
       try { $$(sel).forEach(function (el) { if (!el.closest('.bitsy') && found.indexOf(el) < 0) found.push(el); }); } catch (e) { /* bad selector */ }
     });
     // Keep only the outermost matches.
-    found = found.filter(function (el) { return !found.some(function (o) { return o !== el && o.contains(el); }); });
+    var outermost = function (list) { return list.filter(function (el) { return !list.some(function (o) { return o !== el && o.contains(el); }); }); };
+    found = outermost(found);
     if (found.length) return found;
+    // Known theme layouts: CentParts' theme (toolbar + grid with pagination), then Dawn-style themes.
+    var known = [['#main-collection-filters', '.js-collection-content-product'], ['#ProductGridContainer', '.pagination-wrapper']];
+    for (var k = 0; k < known.length; k++) {
+      var hits = [];
+      known[k].forEach(function (sel) { $$(sel).forEach(function (el) { if (!el.closest('.bitsy')) hits.push(el); }); });
+      hits = outermost(hits);
+      if (hits.some(function (el) { return el.querySelector('a[href*="/products/"]'); })) return hits;
+    }
     // Fallback: the smallest element holding all the theme's product links.
     var scope = document.querySelector('main') || document.body;
     var links = $$('a[href*="/products/"]', scope).filter(function (a) { return !a.closest('.bitsy, header, footer, nav'); });
