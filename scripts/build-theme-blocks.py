@@ -364,7 +364,7 @@ bar_liquid = ROOT_LIQUID.replace("__EXTRA_CLASS__", "bitsy-embed") + """{%- liqu
   assign overlay = s.overlay_color | color_modify: 'alpha', o
   assign bar_cls = 'bitsy-bar'
   if s.sticky
-    assign bar_cls = bar_cls | append: ' bitsy-bar--sticky'
+    assign cls = cls | append: ' bitsy-embed--sticky'
   endif
   if s.mobile_style == 'collapse'
     assign bar_cls = bar_cls | append: ' bitsy-bar--collapse'
@@ -398,7 +398,7 @@ bar_schema = {
     "settings": [
         header("Nav bar"),
         sel("position", "Position", [("below", "Below the theme header"), ("above", "Above the theme header")], "below"),
-        chk("sticky", "Stick to the top when scrolling", True),
+        chk("sticky", "Stick to the top when scrolling", False),
         chk("stuck_shadow", "Shadow while stuck", True),
         txt("heading", "Heading", "Find parts for your vehicle"),
         chk("heading_mobile", "Show heading on mobile", False),

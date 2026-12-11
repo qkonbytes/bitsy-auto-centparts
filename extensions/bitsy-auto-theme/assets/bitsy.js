@@ -418,28 +418,51 @@
   });
 
   /* ---------- Storefront API (product cards) ---------- */
+  // Product cards come from the Storefront API: with the app's public token when it has one,
+  // otherwise tokenless (products are public data), which Shopify allows in smaller requests.
+  var sfTokenless = !config.storefrontToken;
+  function sfPost(query, variables, withToken) {
+    var headers = {'Content-Type': 'application/json', Accept: 'application/json'};
+    if (withToken) headers['X-Shopify-Storefront-Access-Token'] = config.storefrontToken;
+    return fetch('/api/' + SF_VERSION + '/graphql.json', {method: 'POST', headers: headers, body: JSON.stringify({query: query, variables: variables})})
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok || (j.errors && j.errors.length)) {
+            var err = new Error((j.errors && j.errors[0] && j.errors[0].message) || ('Storefront API ' + r.status));
+            err.status = r.status;
+            throw err;
+          }
+          return j.data;
+        });
+      });
+  }
   function storefront(query, variables) {
-    if (!config.storefrontToken) return Promise.reject(new Error('Storefront access is not set up. Open the Bitsy Auto app once in the Shopify admin.'));
-    return fetch('/api/' + SF_VERSION + '/graphql.json', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': config.storefrontToken},
-      body: JSON.stringify({query: query, variables: variables})
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      if (j.errors && j.errors.length) throw new Error(j.errors[0].message);
-      return j.data;
+    if (sfTokenless) return sfPost(query, variables, false);
+    return sfPost(query, variables, true).catch(function (e) {
+      if (e.status === 401 || e.status === 403 || /access|token|denied/i.test(e.message)) {
+        sfTokenless = true; // the token is missing its scopes or was revoked: carry on without it
+        return sfPost(query, variables, false);
+      }
+      throw e;
     });
   }
-  var VARIANT_QUERY = 'query BitsyVariants($ids:[ID!]!){nodes(ids:$ids){...on ProductVariant{id sku availableForSale quantityAvailable ' +
+  var VARIANT_QUERY = 'query BitsyVariants($ids:[ID!]!){nodes(ids:$ids){...on ProductVariant{id sku availableForSale ' +
     'price{amount currencyCode} compareAtPrice{amount currencyCode} image{url altText} ' +
-    'product{id title handle vendor productType onlineStoreUrl featuredImage{url altText} images(first:2){nodes{url altText}}}}}}';
+    'product{id title handle vendor productType featuredImage{url altText} images(first:2){nodes{url altText}}}}}}';
   function loadVariants(ids) {
-    var batches = [];
-    for (var i = 0; i < ids.length; i += 250) batches.push(ids.slice(i, i + 250));
-    return Promise.all(batches.map(function (b) { return storefront(VARIANT_QUERY, {ids: b}); })).then(function (res) {
-      var out = [];
-      res.forEach(function (d) { (d.nodes || []).forEach(function (n) { if (n && n.id) out.push(n); }); });
-      return out;
-    });
+    var startedTokenless = sfTokenless;
+    var run = function () {
+      var size = sfTokenless ? 40 : 250; // tokenless requests are limited to a query cost of 1,000
+      var batches = [];
+      for (var i = 0; i < ids.length; i += size) batches.push(ids.slice(i, i + size));
+      return Promise.all(batches.map(function (b) { return storefront(VARIANT_QUERY, {ids: b}); })).then(function (res) {
+        var out = [];
+        res.forEach(function (d) { (d.nodes || []).forEach(function (n) { if (n && n.id) out.push(n); }); });
+        return out;
+      });
+    };
+    // If the token was dropped mid-way, the big batches can be too costly tokenless: run again in small ones.
+    return run().catch(function (e) { if (!startedTokenless && sfTokenless) return run(); throw e; });
   }
   function money(amount) {
     var n = Number(amount || 0), fmt = config.moneyFormat || '{{amount}}';
@@ -809,9 +832,10 @@
     if (toggle) toggle.addEventListener('click', function () {
       var open = bar.classList.toggle('bitsy-bar--open'); toggle.setAttribute('aria-expanded', String(open));
     });
-    if (bar.classList.contains('bitsy-bar--sticky') && bar.hasAttribute('data-stuck-shadow') && 'IntersectionObserver' in window) {
+    var embed = bar.closest('.bitsy-embed');
+    if (embed && embed.classList.contains('bitsy-embed--sticky') && bar.hasAttribute('data-stuck-shadow') && 'IntersectionObserver' in window) {
       var s = h('div', {style: 'height:1px;margin-top:-1px', 'aria-hidden': 'true'});
-      bar.parentNode.insertBefore(s, bar);
+      embed.parentNode.insertBefore(s, embed);
       new IntersectionObserver(function (en) { bar.classList.toggle('bitsy-bar--stuck', !en[0].isIntersecting); }).observe(s);
     }
     if (bar.getAttribute('data-position') === 'above') {

@@ -23,7 +23,7 @@
   assign overlay = s.overlay_color | color_modify: 'alpha', o
   assign bar_cls = 'bitsy-bar'
   if s.sticky
-    assign bar_cls = bar_cls | append: ' bitsy-bar--sticky'
+    assign cls = cls | append: ' bitsy-embed--sticky'
   endif
   if s.mobile_style == 'collapse'
     assign bar_cls = bar_cls | append: ' bitsy-bar--collapse'
@@ -52,7 +52,7 @@
 {% schema %}
 {"name":"Vehicle nav bar","target":"body","stylesheet":"bitsy.css","settings":[{"type":"header","content":"Nav bar"},
 {"type":"select","id":"position","label":"Position","default":"below","options":[{"value":"below","label":"Below the theme header"},{"value":"above","label":"Above the theme header"}]},
-{"type":"checkbox","id":"sticky","label":"Stick to the top when scrolling","default":true},
+{"type":"checkbox","id":"sticky","label":"Stick to the top when scrolling","default":false},
 {"type":"checkbox","id":"stuck_shadow","label":"Shadow while stuck","default":true},
 {"type":"text","id":"heading","label":"Heading","default":"Find parts for your vehicle"},
 {"type":"checkbox","id":"heading_mobile","label":"Show heading on mobile","default":false},

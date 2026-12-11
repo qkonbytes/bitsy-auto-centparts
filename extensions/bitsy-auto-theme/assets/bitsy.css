@@ -44,8 +44,10 @@
 .bitsy-msg--ok{color:var(--b-success,#1e6b3a)}
 
 /* Nav bar (app embed) */
-.bitsy-bar{position:relative;z-index:40;border-bottom:var(--b-border-w,0) solid var(--b-border-c,transparent)}
-.bitsy-bar--sticky{position:sticky;top:0}
+/* No stacking context of its own: the theme's header menus open over the bar. */
+.bitsy-bar{position:relative;border-bottom:var(--b-border-w,0) solid var(--b-border-c,transparent)}
+.bitsy-embed{position:relative;z-index:auto}
+.bitsy-embed--sticky{position:sticky;top:0;z-index:2}
 .bitsy-bar--stuck{box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .bitsy-bar .bitsy-ymm{flex-wrap:wrap}
 .bitsy-bar__title{flex:0 0 auto;font-family:var(--b-heading-font,inherit);font-weight:var(--b-heading-weight,700);font-size:var(--b-heading-size,16px);color:var(--b-heading,inherit);text-transform:var(--b-heading-case,none);margin-right:6px}

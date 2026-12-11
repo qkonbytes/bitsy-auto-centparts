@@ -26,6 +26,7 @@ export default function HomePage() {
   const [checking, setChecking] = useState(false);
   const [counts, setCounts] = useState(/** @type {any} */ (null));
   const [storefront, setStorefront] = useState(/** @type {'ok'|'error'|null} */ (null));
+  const [storefrontError, setStorefrontError] = useState(/** @type {string|null} */ (null));
   const [resultsHandle, setResultsHandle] = useState('parts-for-your-vehicle');
 
   const checkStatus = async () => {
@@ -54,7 +55,10 @@ export default function HomePage() {
         return ensureStorefrontToken(inst.installationId, inst.storefrontToken);
       })
       .then(() => setStorefront('ok'))
-      .catch(() => setStorefront('error'));
+      .catch((e) => {
+        setStorefront('error');
+        setStorefrontError(e?.message ?? String(e));
+      });
   }, []);
 
   const apiPct = usage ? pct(usage.api.used, usage.api.allowed) : 0;
@@ -99,6 +103,11 @@ export default function HomePage() {
         <s-section heading="API service status">
           <s-stack gap="base">
             {statusError && <s-banner tone="critical">{statusError}</s-banner>}
+            {storefrontError && (
+              <s-banner tone="warning" heading="Storefront access couldn't be set up">
+                {storefrontError} Product cards still load without it, in smaller batches.
+              </s-banner>
+            )}
             <StatusRow label="Bitsy fitment service" value={status && SERVICE[status.service]} loading={checking} />
             <StatusRow label="TecDoc connection" value={status && TECDOC[status.tecdoc]} loading={checking} />
             <StatusRow
